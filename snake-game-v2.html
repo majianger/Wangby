@@ -118,8 +118,7 @@
         }
 
         .history-item:hover {
-            transform: translateX(3px);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
         }
 
         .history-item .game-number {
@@ -901,7 +900,7 @@
                 } else {
                     DOM.startBtn.disabled = false;
                     DOM.pauseBtn.disabled = true;
-                    DOM.restartBtn.disabled = true;
+                    DOM.restartBtn.disabled = false;
                     DOM.pauseBtn.innerHTML = '<span>⏸</span> 暂停';
                 }
             }
