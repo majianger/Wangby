@@ -900,7 +900,7 @@
                 } else {
                     DOM.startBtn.disabled = false;
                     DOM.pauseBtn.disabled = true;
-                    DOM.restartBtn.disabled = false;
+                    DOM.restartBtn.disabled = true;
                     DOM.pauseBtn.innerHTML = '<span>⏸</span> 暂停';
                 }
             }
@@ -1127,7 +1127,23 @@
             },
             
             restart() {
-                this.start();
+                if (State.gameLoopInterval) {
+                    clearInterval(State.gameLoopInterval);
+                    State.gameLoopInterval = null;
+                }
+                
+                State.score = 0;
+                State.isRunning = true;
+                State.isPaused = false;
+                
+                Snake.init();
+                Food.spawn();
+                Renderer.updateScore();
+                Renderer.hideGameOverModal();
+                Renderer.updateStatus('playing');
+                Renderer.updateButtonStates();
+                
+                this.startGameLoop();
             },
             
             gameOver() {
