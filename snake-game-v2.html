@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>贪吃蛇游戏 - 左右布局版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* 主容器 - 左右布局 */
+        .main-container {
+            display: flex;
+            gap: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 1000px;
+            width: 100%;
+        }
+
+        /* 左侧面板 - 游戏历史 */
+        .left-panel {
+            flex: 0 0 280px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* 右侧面板 - 游戏区域 */
+        .right-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* 标题样式 */
+        .panel-title {
+            font-size: 1.3rem;
+            color: #4a5568;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .panel-title::before {
+            content: '';
+            width: 4px;
+            height: 20px;
+            background: linear-gradient(180deg, #667eea, #764ba2);
+            border-radius: 2px;
+        }
+
+        /* 当前分数显示 */
+        .current-score-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            padding: 20px;
+            color: white;
+            text-align: center;
+        }
+
+        .current-score-box .label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        .current-score-box .score {
+            font-size: 2.5rem;
+            font-weight: bold;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        /* 游戏历史列表 */
+        .history-container {
+            background: #f7fafc;
+            border-radius: 15px;
+            padding: 15px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 300px;
+        }
+
+        .history-list {
+            flex: 1;
+            overflow-y: auto;
+            max-height: 400px;
+        }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 15px;
+            background: white;
+            border-radius: 10px;
+            margin-bottom: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        .history-item:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .history-item .game-number {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .history-item .number-badge {
+            width: 28px;
+            height: 28px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 0.75rem;
+            font-weight: bold;
+        }
+
+        .history-item .game-info {
+            font-size: 0.85rem;
+            color: #718096;
+        }
+
+        .history-item .game-score {
+            font-weight: bold;
+            color: #48bb78;
+            font-size: 1.1rem;
+        }
+
+        .history-item.latest {
+            border-left: 3px solid #48bb78;
+        }
+
+        .history-item.best {
+            border-left: 3px solid #ed8936;
+            background: linear-gradient(90deg, #fffaf0, white);
+        }
+
+        /* 空状态提示 */
+        .empty-history {
+            text-align: center;
+            padding: 40px 20px;
+            color: #a0aec0;
+        }
+
+        .empty-history .icon {
+            font-size: 3rem;
+            margin-bottom: 10px;
+        }
+
+        /* 游戏区域 */
+        .game-board-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #1a202c;
+            border-radius: 15px;
+            padding: 15px;
+            position: relative;
+        }
+
+        #game-board {
+            display: grid;
+            gap: 1px;
+            background: #2d3748;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .cell {
+            background: #1a202c;
+            transition: all 0.05s ease;
+        }
+
+        /* 蛇头样式 */
+        .snake-head {
+            background: linear-gradient(135deg, #48bb78, #38a169);
+            border-radius: 4px;
+            box-shadow: 0 0 10px rgba(72, 187, 120, 0.5);
+            position: relative;
+            z-index: 2;
+        }
+
+        /* 蛇眼 */
+        .snake-head::before,
+        .snake-head::after {
+            content: '';
+            position: absolute;
+            width: 5px;
+            height: 5px;
+            background: white;
+            border-radius: 50%;
+            top: 25%;
+        }
+
+        .snake-head::before {
+            left: 20%;
+        }
+
+        .snake-head::after {
+            right: 20%;
+        }
+
+        /* 蛇身 */
+        .snake-body {
+            background: linear-gradient(135deg, #68d391, #48bb78);
+            border-radius: 2px;
+            box-shadow: 0 0 5px rgba(104, 211, 145, 0.3);
+        }
+
+        /* 食物 */
+        .food {
+            background: radial-gradient(circle, #fc8181, #f56565);
+            border-radius: 50%;
+            box-shadow: 0 0 15px rgba(245, 101, 101, 0.7);
+            animation: foodPulse 1s infinite;
+        }
+
+        @keyframes foodPulse {
+            0%, 100% {
+                transform: scale(1);
+                box-shadow: 0 0 15px rgba(245, 101, 101, 0.7);
+            }
+            50% {
+                transform: scale(0.85);
+                box-shadow: 0 0 25px rgba(245, 101, 101, 1);
+            }
+        }
+
+        /* 控制区域 */
+        .controls-area {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        /* 按钮行 */
+        .button-row {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .control-btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .control-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .btn-start {
+            background: linear-gradient(135deg, #48bb78, #38a169);
+            color: white;
+            box-shadow: 0 4px 15px rgba(72, 187, 120, 0.3);
+        }
+
+        .btn-start:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(72, 187, 120, 0.4);
+        }
+
+        .btn-pause {
+            background: linear-gradient(135deg, #ed8936, #dd6b20);
+            color: white;
+            box-shadow: 0 4px 15px rgba(237, 137, 54, 0.3);
+        }
+
+        .btn-pause:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(237, 137, 54, 0.4);
+        }
+
+        .btn-restart {
+            background: linear-gradient(135deg, #f56565, #e53e3e);
+            color: white;
+            box-shadow: 0 4px 15px rgba(245, 101, 101, 0.3);
+        }
+
+        .btn-restart:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(245, 101, 101, 0.4);
+        }
+
+        /* 难度选择 */
+        .difficulty-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .difficulty-label {
+            color: #4a5568;
+            font-weight: 500;
+        }
+
+        .difficulty-select {
+            padding: 10px 20px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            background: white;
+            transition: all 0.3s ease;
+            min-width: 120px;
+        }
+
+        .difficulty-select:hover {
+            border-color: #667eea;
+        }
+
+        .difficulty-select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+        }
+
+        /* 游戏状态提示 */
+        .game-status {
+            text-align: center;
+            padding: 10px;
+            border-radius: 8px;
+            font-weight: 500;
+        }
+
+        .status-idle {
+            background: #ebf8ff;
+            color: #3182ce;
+        }
+
+        .status-playing {
+            background: #f0fff4;
+            color: #38a169;
+        }
+
+        .status-paused {
+            background: #fffaf0;
+            color: #dd6b20;
+        }
+
+        .status-gameover {
+            background: #fff5f5;
+            color: #e53e3e;
+        }
+
+        /* 游戏结束弹窗 */
+        .game-over-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.2);
+            animation: modalSlideIn 0.4s ease;
+        }
+
+        @keyframes modalSlideIn {
+            from {
+                transform: scale(0.8) translateY(20px);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1) translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-title {
+            font-size: 1.8rem;
+            color: #e53e3e;
+            margin-bottom: 15px;
+        }
+
+        .modal-score {
+            font-size: 1.2rem;
+            color: #4a5568;
+            margin-bottom: 25px;
+        }
+
+        .modal-score span {
+            font-size: 2rem;
+            color: #48bb78;
+            font-weight: bold;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 900px) {
+            .main-container {
+                flex-direction: column;
+                padding: 20px;
+            }
+
+            .left-panel {
+                flex: none;
+                width: 100%;
+            }
+
+            .history-container {
+                min-height: 150px;
+                max-height: 200px;
+            }
+
+            .button-row {
+                flex-direction: column;
+            }
+
+            .control-btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+
+        /* 移动端控制按钮 */
+        .mobile-controls {
+            display: none;
+            justify-content: center;
+            margin-top: 10px;
+        }
+
+        @media (max-width: 600px) {
+            .mobile-controls {
+                display: flex;
+            }
+        }
+
+        .direction-pad {
+            display: grid;
+            grid-template-columns: repeat(3, 60px);
+            grid-template-rows: repeat(3, 60px);
+            gap: 5px;
+        }
+
+        .direction-btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.2s ease;
+        }
+
+        .direction-btn:active {
+            transform: scale(0.95);
+            background: linear-gradient(135deg, #5a67d8, #6b46c1);
+        }
+
+        .direction-btn.empty {
+            visibility: hidden;
+        }
+
+        /* 滚动条美化 */
+        .history-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .history-list::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+
+        .history-list::-webkit-scrollbar-thumb {
+            background: #cbd5e0;
+            border-radius: 3px;
+        }
+
+        .history-list::-webkit-scrollbar-thumb:hover {
+            background: #a0aec0;
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <!-- 左侧面板 - 游戏历史 -->
+        <div class="left-panel">
+            <div class="current-score-box">
+                <div class="label">当前分数</div>
+                <div class="score" id="current-score">0</div>
+            </div>
+
+            <div class="history-container">
+                <h2 class="panel-title">游戏历史记录</h2>
+                <div class="history-list" id="history-list">
+                    <div class="empty-history">
+                        <div class="icon">🎮</div>
+                        <p>还没有游戏记录</p>
+                        <p style="font-size: 0.85rem; margin-top: 5px;">开始游戏后记录将显示在这里</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧面板 - 游戏区域 -->
+        <div class="right-panel">
+            <div class="game-board-wrapper">
+                <div id="game-board"></div>
+            </div>
+
+            <div class="controls-area">
+                <div class="game-status status-idle" id="game-status">
+                    点击"开始游戏"按钮开始
+                </div>
+
+                <div class="button-row">
+                    <button class="control-btn btn-start" id="start-btn">
+                        <span>▶</span> 开始游戏
+                    </button>
+                    <button class="control-btn btn-pause" id="pause-btn" disabled>
+                        <span>⏸</span> 暂停
+                    </button>
+                    <button class="control-btn btn-restart" id="restart-btn" disabled>
+                        <span>🔄</span> 重新开始
+                    </button>
+                </div>
+
+                <div class="difficulty-row">
+                    <span class="difficulty-label">难度选择：</span>
+                    <select class="difficulty-select" id="difficulty-select">
+                        <option value="slow">慢速</option>
+                        <option value="normal" selected>普通</option>
+                        <option value="fast">快速</option>
+                        <option value="extreme">极速</option>
+                    </select>
+                </div>
+
+                <div class="mobile-controls">
+                    <div class="direction-pad">
+                        <button class="direction-btn empty"></button>
+                        <button class="direction-btn" id="up-btn">▲</button>
+                        <button class="direction-btn empty"></button>
+                        <button class="direction-btn" id="left-btn">◀</button>
+                        <button class="direction-btn empty"></button>
+                        <button class="direction-btn" id="right-btn">▶</button>
+                        <button class="direction-btn empty"></button>
+                        <button class="direction-btn" id="down-btn">▼</button>
+                        <button class="direction-btn empty"></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 游戏结束弹窗 -->
+    <div class="game-over-modal" id="game-over-modal">
+        <div class="modal-content">
+            <h2 class="modal-title">游戏结束!</h2>
+            <p class="modal-score">本局得分: <span id="modal-score">0</span></p>
+            <div class="modal-buttons">
+                <button class="control-btn btn-start" id="modal-restart-btn">
+                    再来一局
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 贪吃蛇游戏 - 左右布局版
+         * 功能模块：
+         * - Config: 游戏配置
+         * - State: 游戏状态管理
+         * - History: 游戏历史记录管理
+         * - Renderer: 界面渲染
+         * - Snake: 蛇的逻辑
+         * - Food: 食物逻辑
+         * - Input: 输入处理
+         * - Game: 游戏主控制
+         */
+
+        // ==================== 配置模块 ====================
+        const Config = {
+            gridSize: 20,
+            cellSize: 20,
+            
+            // 难度对应的速度（毫秒，值越小越快）
+            speeds: {
+                slow: 200,
+                normal: 150,
+                fast: 100,
+                extreme: 60
+            },
+            
+            // 方向定义
+            directions: {
+                UP: { x: 0, y: -1 },
+                DOWN: { x: 0, y: 1 },
+                LEFT: { x: -1, y: 0 },
+                RIGHT: { x: 1, y: 0 }
+            },
+            
+            initialSnakeLength: 3,
+            initialPosition: { x: 10, y: 10 }
+        };
+
+        // ==================== 状态模块 ====================
+        const State = {
+            isRunning: false,
+            isPaused: false,
+            score: 0,
+            gameSpeed: Config.speeds.normal,
+            currentDifficulty: 'normal',
+            
+            snake: [],
+            direction: null,
+            nextDirection: null,
+            food: null,
+            
+            gameLoopInterval: null,
+            gameCount: 0
+        };
+
+        // ==================== 历史记录模块 ====================
+        const History = {
+            records: [],
+            
+            add(score) {
+                State.gameCount++;
+                const record = {
+                    id: State.gameCount,
+                    score: score,
+                    timestamp: new Date().toLocaleTimeString('zh-CN', { 
+                        hour: '2-digit', 
+                        minute: '2-digit' 
+                    }),
+                    isLatest: true,
+                    isBest: false
+                };
+                
+                // 清除之前的最新标记
+                this.records.forEach(r => r.isLatest = false);
+                
+                // 添加新记录
+                this.records.unshift(record);
+                
+                // 更新最高分标记
+                this.updateBestScore();
+                
+                // 保存到 localStorage
+                this.save();
+                
+                return record;
+            },
+            
+            updateBestScore() {
+                if (this.records.length === 0) return;
+                
+                const maxScore = Math.max(...this.records.map(r => r.score));
+                const bestRecords = this.records.filter(r => r.score === maxScore);
+                
+                this.records.forEach(r => r.isBest = false);
+                bestRecords.forEach(r => r.isBest = true);
+            },
+            
+            getBestScore() {
+                if (this.records.length === 0) return 0;
+                return Math.max(...this.records.map(r => r.score));
+            },
+            
+            save() {
+                try {
+                    localStorage.setItem('snakeHistory', JSON.stringify({
+                        records: this.records,
+                        gameCount: State.gameCount
+                    }));
+                } catch (e) {
+                    console.log('无法保存到 localStorage');
+                }
+            },
+            
+            load() {
+                try {
+                    const data = localStorage.getItem('snakeHistory');
+                    if (data) {
+                        const parsed = JSON.parse(data);
+                        this.records = parsed.records || [];
+                        State.gameCount = parsed.gameCount || 0;
+                    }
+                } catch (e) {
+                    console.log('无法从 localStorage 读取');
+                }
+            },
+            
+            render() {
+                const container = document.getElementById('history-list');
+                
+                if (this.records.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-history">
+                            <div class="icon">🎮</div>
+                            <p>还没有游戏记录</p>
+                            <p style="font-size: 0.85rem; margin-top: 5px;">开始游戏后记录将显示在这里</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                let html = '';
+                this.records.forEach((record, index) => {
+                    let classes = 'history-item';
+                    if (record.isLatest) classes += ' latest';
+                    if (record.isBest) classes += ' best';
+                    
+                    let badgeText = record.id;
+                    if (record.isBest) badgeText = '🏆';
+                    
+                    html += `
+                        <div class="${classes}">
+                            <div class="game-number">
+                                <div class="number-badge">${badgeText}</div>
+                                <div class="game-info">
+                                    <div>第 ${record.id} 局</div>
+                                    <div style="font-size: 0.75rem;">${record.timestamp}</div>
+                                </div>
+                            </div>
+                            <div class="game-score">${record.score}</div>
+                        </div>
+                    `;
+                });
+                
+                container.innerHTML = html;
+            }
+        };
+
+        // ==================== DOM 元素模块 ====================
+        const DOM = {
+            gameBoard: document.getElementById('game-board'),
+            currentScore: document.getElementById('current-score'),
+            historyList: document.getElementById('history-list'),
+            
+            startBtn: document.getElementById('start-btn'),
+            pauseBtn: document.getElementById('pause-btn'),
+            restartBtn: document.getElementById('restart-btn'),
+            modalRestartBtn: document.getElementById('modal-restart-btn'),
+            
+            difficultySelect: document.getElementById('difficulty-select'),
+            gameStatus: document.getElementById('game-status'),
+            gameOverModal: document.getElementById('game-over-modal'),
+            modalScore: document.getElementById('modal-score'),
+            
+            // 移动端控制
+            upBtn: document.getElementById('up-btn'),
+            downBtn: document.getElementById('down-btn'),
+            leftBtn: document.getElementById('left-btn'),
+            rightBtn: document.getElementById('right-btn')
+        };
+
+        // ==================== 渲染模块 ====================
+        const Renderer = {
+            initBoard() {
+                DOM.gameBoard.innerHTML = '';
+                DOM.gameBoard.style.gridTemplateColumns = `repeat(${Config.gridSize}, ${Config.cellSize}px)`;
+                DOM.gameBoard.style.gridTemplateRows = `repeat(${Config.gridSize}, ${Config.cellSize}px)`;
+                
+                for (let i = 0; i < Config.gridSize * Config.gridSize; i++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.style.width = `${Config.cellSize}px`;
+                    cell.style.height = `${Config.cellSize}px`;
+                    DOM.gameBoard.appendChild(cell);
+                }
+            },
+            
+            render() {
+                const cells = DOM.gameBoard.children;
+                
+                // 清除所有蛇和食物样式
+                for (let cell of cells) {
+                    cell.className = 'cell';
+                }
+                
+                // 渲染蛇
+                State.snake.forEach((segment, index) => {
+                    const cellIndex = segment.y * Config.gridSize + segment.x;
+                    const cell = cells[cellIndex];
+                    if (cell) {
+                        cell.classList.add(index === 0 ? 'snake-head' : 'snake-body');
+                    }
+                });
+                
+                // 渲染食物
+                if (State.food) {
+                    const foodIndex = State.food.y * Config.gridSize + State.food.x;
+                    const foodCell = cells[foodIndex];
+                    if (foodCell) {
+                        foodCell.classList.add('food');
+                    }
+                }
+            },
+            
+            updateScore() {
+                DOM.currentScore.textContent = State.score;
+            },
+            
+            updateStatus(status) {
+                const statusEl = DOM.gameStatus;
+                statusEl.className = 'game-status';
+                
+                switch(status) {
+                    case 'idle':
+                        statusEl.classList.add('status-idle');
+                        statusEl.textContent = '点击"开始游戏"按钮开始';
+                        break;
+                    case 'playing':
+                        statusEl.classList.add('status-playing');
+                        statusEl.textContent = '游戏进行中... 用方向键或WASD控制';
+                        break;
+                    case 'paused':
+                        statusEl.classList.add('status-paused');
+                        statusEl.textContent = '游戏已暂停';
+                        break;
+                    case 'gameover':
+                        statusEl.classList.add('status-gameover');
+                        statusEl.textContent = '游戏结束!';
+                        break;
+                }
+            },
+            
+            showGameOverModal() {
+                DOM.modalScore.textContent = State.score;
+                DOM.gameOverModal.style.display = 'flex';
+            },
+            
+            hideGameOverModal() {
+                DOM.gameOverModal.style.display = 'none';
+            },
+            
+            updateButtonStates() {
+                if (State.isRunning && !State.isPaused) {
+                    DOM.startBtn.disabled = true;
+                    DOM.pauseBtn.disabled = false;
+                    DOM.restartBtn.disabled = false;
+                    DOM.pauseBtn.innerHTML = '<span>⏸</span> 暂停';
+                } else if (State.isRunning && State.isPaused) {
+                    DOM.startBtn.disabled = true;
+                    DOM.pauseBtn.disabled = false;
+                    DOM.restartBtn.disabled = false;
+                    DOM.pauseBtn.innerHTML = '<span>▶</span> 继续';
+                } else {
+                    DOM.startBtn.disabled = false;
+                    DOM.pauseBtn.disabled = true;
+                    DOM.restartBtn.disabled = false;
+                    DOM.pauseBtn.innerHTML = '<span>⏸</span> 暂停';
+                }
+            }
+        };
+
+        // ==================== 蛇模块 ====================
+        const Snake = {
+            init() {
+                State.snake = [];
+                const startX = Config.initialPosition.x;
+                const startY = Config.initialPosition.y;
+                
+                for (let i = 0; i < Config.initialSnakeLength; i++) {
+                    State.snake.push({
+                        x: startX - i,
+                        y: startY
+                    });
+                }
+                
+                State.direction = Config.directions.RIGHT;
+                State.nextDirection = Config.directions.RIGHT;
+            },
+            
+            move() {
+                State.direction = State.nextDirection;
+                
+                const head = State.snake[0];
+                const newHead = {
+                    x: head.x + State.direction.x,
+                    y: head.y + State.direction.y
+                };
+                
+                const ateFood = this.checkFoodCollision(newHead);
+                
+                State.snake.unshift(newHead);
+                
+                if (!ateFood) {
+                    State.snake.pop();
+                }
+                
+                return ateFood;
+            },
+            
+            changeDirection(newDirection) {
+                const isOpposite = (
+                    State.direction.x + newDirection.x === 0 &&
+                    State.direction.y + newDirection.y === 0
+                );
+                
+                if (!isOpposite) {
+                    State.nextDirection = newDirection;
+                }
+            },
+            
+            checkFoodCollision(head) {
+                if (State.food && head.x === State.food.x && head.y === State.food.y) {
+                    return true;
+                }
+                return false;
+            }
+        };
+
+        // ==================== 食物模块 ====================
+        const Food = {
+            spawn() {
+                let newFood;
+                let valid = false;
+                
+                while (!valid) {
+                    newFood = {
+                        x: Math.floor(Math.random() * Config.gridSize),
+                        y: Math.floor(Math.random() * Config.gridSize)
+                    };
+                    
+                    valid = !State.snake.some(segment => 
+                        segment.x === newFood.x && segment.y === newFood.y
+                    );
+                }
+                
+                State.food = newFood;
+            }
+        };
+
+        // ==================== 碰撞检测模块 ====================
+        const Collision = {
+            checkGameOver() {
+                const head = State.snake[0];
+                
+                // 边界碰撞
+                if (
+                    head.x < 0 || 
+                    head.x >= Config.gridSize || 
+                    head.y < 0 || 
+                    head.y >= Config.gridSize
+                ) {
+                    return true;
+                }
+                
+                // 自身碰撞
+                for (let i = 1; i < State.snake.length; i++) {
+                    if (head.x === State.snake[i].x && head.y === State.snake[i].y) {
+                        return true;
+                    }
+                }
+                
+                return false;
+            }
+        };
+
+        // ==================== 输入处理模块 ====================
+        const Input = {
+            initKeyboard() {
+                document.addEventListener('keydown', (e) => {
+                    if (!State.isRunning || State.isPaused) return;
+                    
+                    switch(e.key) {
+                        case 'ArrowUp':
+                        case 'w':
+                        case 'W':
+                            e.preventDefault();
+                            Snake.changeDirection(Config.directions.UP);
+                            break;
+                        case 'ArrowDown':
+                        case 's':
+                        case 'S':
+                            e.preventDefault();
+                            Snake.changeDirection(Config.directions.DOWN);
+                            break;
+                        case 'ArrowLeft':
+                        case 'a':
+                        case 'A':
+                            e.preventDefault();
+                            Snake.changeDirection(Config.directions.LEFT);
+                            break;
+                        case 'ArrowRight':
+                        case 'd':
+                        case 'D':
+                            e.preventDefault();
+                            Snake.changeDirection(Config.directions.RIGHT);
+                            break;
+                        case ' ':
+                            e.preventDefault();
+                            Game.togglePause();
+                            break;
+                    }
+                });
+            },
+            
+            initTouchControls() {
+                const handleDirection = (dir) => {
+                    if (State.isRunning && !State.isPaused) {
+                        Snake.changeDirection(dir);
+                    }
+                };
+                
+                DOM.upBtn.addEventListener('click', () => handleDirection(Config.directions.UP));
+                DOM.downBtn.addEventListener('click', () => handleDirection(Config.directions.DOWN));
+                DOM.leftBtn.addEventListener('click', () => handleDirection(Config.directions.LEFT));
+                DOM.rightBtn.addEventListener('click', () => handleDirection(Config.directions.RIGHT));
+            }
+        };
+
+        // ==================== 游戏主模块 ====================
+        const Game = {
+            init() {
+                // 加载历史记录
+                History.load();
+                
+                // 初始化界面
+                Renderer.initBoard();
+                this.resetGame();
+                this.bindEvents();
+                Input.initKeyboard();
+                Input.initTouchControls();
+                
+                // 渲染
+                Renderer.render();
+                History.render();
+                Renderer.updateStatus('idle');
+            },
+            
+            resetGame() {
+                State.score = 0;
+                State.isRunning = false;
+                State.isPaused = false;
+                
+                if (State.gameLoopInterval) {
+                    clearInterval(State.gameLoopInterval);
+                    State.gameLoopInterval = null;
+                }
+                
+                Snake.init();
+                Food.spawn();
+                Renderer.updateScore();
+                Renderer.hideGameOverModal();
+                Renderer.updateButtonStates();
+            },
+            
+            start() {
+                if (State.isRunning) return;
+                
+                this.resetGame();
+                State.isRunning = true;
+                Renderer.updateStatus('playing');
+                Renderer.updateButtonStates();
+                this.startGameLoop();
+            },
+            
+            togglePause() {
+                if (!State.isRunning) return;
+                
+                State.isPaused = !State.isPaused;
+                
+                if (State.isPaused) {
+                    clearInterval(State.gameLoopInterval);
+                    State.gameLoopInterval = null;
+                    Renderer.updateStatus('paused');
+                } else {
+                    Renderer.updateStatus('playing');
+                    this.startGameLoop();
+                }
+                
+                Renderer.updateButtonStates();
+            },
+            
+            restart() {
+                this.start();
+            },
+            
+            gameOver() {
+                State.isRunning = false;
+                clearInterval(State.gameLoopInterval);
+                State.gameLoopInterval = null;
+                
+                // 添加历史记录
+                History.add(State.score);
+                History.render();
+                
+                Renderer.updateStatus('gameover');
+                Renderer.showGameOverModal();
+                Renderer.updateButtonStates();
+            },
+            
+            startGameLoop() {
+                if (State.gameLoopInterval) {
+                    clearInterval(State.gameLoopInterval);
+                }
+                
+                State.gameLoopInterval = setInterval(() => {
+                    this.gameLoop();
+                }, State.gameSpeed);
+            },
+            
+            gameLoop() {
+                const ateFood = Snake.move();
+                
+                if (Collision.checkGameOver()) {
+                    this.gameOver();
+                    return;
+                }
+                
+                if (ateFood) {
+                    State.score += 10;
+                    Renderer.updateScore();
+                    Food.spawn();
+                }
+                
+                Renderer.render();
+            },
+            
+            bindEvents() {
+                DOM.startBtn.addEventListener('click', () => this.start());
+                DOM.pauseBtn.addEventListener('click', () => this.togglePause());
+                DOM.restartBtn.addEventListener('click', () => this.restart());
+                DOM.modalRestartBtn.addEventListener('click', () => {
+                    Renderer.hideGameOverModal();
+                    this.restart();
+                });
+                
+                DOM.difficultySelect.addEventListener('change', (e) => {
+                    const difficulty = e.target.value;
+                    State.currentDifficulty = difficulty;
+                    State.gameSpeed = Config.speeds[difficulty];
+                    
+                    if (State.isRunning && !State.isPaused) {
+                        this.startGameLoop();
+                    }
+                });
+            }
+        };
+
+        // 启动游戏
+        document.addEventListener('DOMContentLoaded', () => {
+            Game.init();
+        });
+    </script>
+</body>
+</html>
